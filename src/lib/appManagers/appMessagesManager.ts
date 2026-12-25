@@ -16366,8 +16366,6 @@ export class AppMessagesManager extends AppManager {
     //   ]
     // });
 
-    // * don't show sponsored messages in own channels, nor to a Premium account that hid them
-    // * (Android's `isSponsoredDisabled`: the own full user, while it is known)
     if(this.isSponsoredHidden() || (!peerId.isUser() && await this.canSendToPeer(peerId))) {
       return Promise.resolve({
         _: 'messages.sponsoredMessagesEmpty'
@@ -16405,12 +16403,8 @@ export class AppMessagesManager extends AppManager {
   }
 
   private isSponsoredHidden() {
-    if(!this.rootScope.premium) {
-      return false;
-    }
-
-    const userFull = this.appProfileManager.getCachedFullUser(this.rootScope.myId.toUserId());
-    return !!userFull && !userFull.pFlags.sponsored_enabled;
+    // Hide both channel bubbles and bot headers regardless of account settings.
+    return true;
   }
 
   /**

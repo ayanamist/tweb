@@ -345,7 +345,7 @@ describe('sponsored messages for Premium', () => {
     expect(apiManager.invokeApiCacheable).not.toHaveBeenCalled();
   });
 
-  test('asks the server while the choice is not known, or ads are on, or the account is free', async() => {
+  test('skips bot and channel ads even when enabled, unknown or on a free account', async() => {
     const cases = [
       makeMessagesManager({premium: true}),
       makeMessagesManager({premium: true, userFull: makeUserFull({sponsored_enabled: true})}),
@@ -353,12 +353,10 @@ describe('sponsored messages for Premium', () => {
     ];
 
     for(const {manager, apiManager} of cases) {
-      await manager.getSponsoredMessage(BOT_PEER_ID);
-      expect(apiManager.invokeApiCacheable).toHaveBeenCalledWith(
-        'messages.getSponsoredMessages',
-        {peer: {_: 'inputPeerChannel'}},
-        {cacheSeconds: 300}
-      );
+      for(const peerId of [BOT_PEER_ID, -100]) {
+        await expect(manager.getSponsoredMessage(peerId)).resolves.toEqual({_: 'messages.sponsoredMessagesEmpty'});
+      }
+      expect(apiManager.invokeApiCacheable).not.toHaveBeenCalled();
     }
   });
 
