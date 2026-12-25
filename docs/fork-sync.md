@@ -4,16 +4,18 @@ Scope as of 2026-12-25, TelegramOrg/Telegram-web-k master at `9d427e76a`, Node 2
 
 ## Branches and publication
 
-Keep personal commits on `my`. The current checkout uses `origin` for TelegramOrg/Telegram-web-k and `fork` for the public ayanamist/tweb. Check remotes in every clone before fetching or pushing. Never publish private changes or deployment notes to a public remote. To host privately, use a separate private repository with master initialized from upstream, my as its default branch and Actions enabled. In Actions, origin means the repository running the workflow. Keep master fast-forward only. Never force push or rebase published personal history.
+Keep personal commits on `my`. The current checkout uses `upstream` for TelegramOrg/Telegram-web-k and `fork` for the public ayanamist/tweb. Check remotes in every clone before fetching or pushing. Never publish private changes or deployment notes to a public remote. To host privately, use a separate private repository with master initialized from upstream, my as its default branch and Actions enabled. In Actions, origin means the repository running the workflow. Keep master fast-forward only. Never force push or rebase published personal history.
 
 ## Local sync
+
+The maintainer checkout reserves `origin` for private hosting. Use repository-local `rerere.enabled=true` and `rerere.autoupdate=false` to reuse resolutions without staging them. Set `pull.ff=only`, `branch.master.rebase=false` and `branch.my.rebase=false`. Use the explicit merge script for upstream integration.
 
 Start with a clean my checkout. Check for upstream history rewrites before merging. The example uses this checkout's remote names. For another clone substitute its verified TelegramOrg remote.
 
 ```bash
 git status -sb
 git remote -v
-git fetch --no-tags origin refs/heads/master &&
+git fetch --no-tags upstream refs/heads/master &&
   git merge-base --is-ancestor master FETCH_HEAD &&
   bash scripts/sync-upstream.sh FETCH_HEAD
 ```

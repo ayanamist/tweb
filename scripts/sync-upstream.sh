@@ -6,7 +6,7 @@ cd "$(git rev-parse --show-toplevel)"
   echo "Start on a clean my branch" >&2
   exit 1
 }
-target=$(git rev-parse --verify "${1:-origin/master}^{commit}")
+target=$(git rev-parse --verify "${1:-upstream/master}^{commit}")
 if git merge-base --is-ancestor "$target" HEAD; then
   echo "Already merged"
   exit 0
