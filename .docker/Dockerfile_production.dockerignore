@@ -1,0 +1,10 @@
+.git
+node_modules
+dist
+tmp
+.env.local
+.env.*.local
+ssh.json
+certs
+*.session
+.pnpm-store

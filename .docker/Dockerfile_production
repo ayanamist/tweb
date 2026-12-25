@@ -1,29 +1,11 @@
-# Base image
-FROM node:24
-
-# Set the working directory in the container
+FROM node:24 AS builder
 WORKDIR /app
-
-# copy src
-COPY .. .
-
-# install pnpm
+COPY . .
 RUN npm install -g pnpm@12.30.1
+RUN pnpm install --frozen-lockfile
+RUN pnpm build
 
-# install initial depenancies
-RUN pnpm install
-
-# install production depencancies
-RUN pnpm install --production
-
-# build
-RUN node build
-
-
-#pull nginx as webser and load balancer
 FROM nginx:stable-alpine3.20-slim
-
-RUN apk update && apk upgrade --no-cache
-
-# copy the build files to nginx entry point
-COPY ./public /usr/share/nginx/html
+# Vite disables copyPublicDir. Generated files take precedence.
+COPY --from=builder /app/public/ /usr/share/nginx/html/
+COPY --from=builder /app/dist/ /usr/share/nginx/html/
