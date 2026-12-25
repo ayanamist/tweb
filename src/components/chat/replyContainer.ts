@@ -72,7 +72,7 @@ export async function wrapReplyMedia({
   }
 
   let setMedia = false, isRound = false;
-  if(!messageMedia || !mediaEl || (messageMedia as MessageMedia.messageMediaPhoto).ttl_seconds) {
+  if(!messageMedia || !mediaEl) {
     return {setMedia, isRound};
   }
 

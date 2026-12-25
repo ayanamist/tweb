@@ -379,7 +379,7 @@ if(IS_GROUP_CALL_SUPPORTED) {
 }
 
 const isStoryMentionMessage = (message: Message.message) => !!(message.media as MessageMedia.messageMediaStory)?.pFlags?.via_mention;
-const isSelfDestructingMediaMessage = (message: Message.message) => !!(message.media as MessageMedia.messageMediaPhoto)?.ttl_seconds;
+const isSelfDestructingMediaMessage = (message: Message.message) => false;
 // * a rich message keeps its content when its media is one this client cannot show
 const isUnsupportedMessage = (message: Message.message) => message.media?._ === 'messageMediaUnsupported' && !message.rich_message;
 

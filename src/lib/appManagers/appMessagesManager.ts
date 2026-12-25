@@ -4671,8 +4671,7 @@ export class AppMessagesManager extends AppManager {
 
       // copy original flags
       const copyProperties: (keyof InputMedia.inputMediaPhoto)[] = [
-        'pFlags',
-        'ttl_seconds'
+        'pFlags'
       ];
 
       copyProperties.forEach((property) => {
@@ -12383,20 +12382,6 @@ export class AppMessagesManager extends AppManager {
           }
         }
 
-        if(((message as Message.message).media as MessageMedia.messageMediaPhoto)?.ttl_seconds) {
-          message = this.modifyMessage(message, (message) => {
-            delete ((message as Message.message).media as MessageMedia.messageMediaPhoto).photo;
-            delete ((message as Message.message).media as MessageMedia.messageMediaDocument).document;
-          });
-
-          this.rootScope.dispatchEvent('message_edit', {
-            message,
-            storageKey: this.getHistoryMessagesStorage(message.peerId).key,
-            peerId,
-            mid: message.mid
-          });
-        }
-
         if(getUnreadReactions(message)) {
           // * while the user's own are on their way, only shown so: the server's word kept apart is read too
           const {reactions: newReactions, local} = this.appReactionsManager.readReactions(message);
@@ -16034,7 +16019,6 @@ export class AppMessagesManager extends AppManager {
     return message?._ === 'message' &&
       !isAnchoredEphemeralMessage(message) &&
       !(message as Message.message).pFlags.noforwards &&
-      !(message.media as MessageMedia.messageMediaPhoto)?.ttl_seconds &&
       !this.appPeersManager.noForwards(message.peerId);
   }
 

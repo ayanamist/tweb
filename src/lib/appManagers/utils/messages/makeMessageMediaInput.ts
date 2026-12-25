@@ -11,8 +11,7 @@ export function makeMessageMediaInput(media: MessageMedia): InputMedia | undefin
       id: getPhotoInput(media.photo),
       pFlags: {
         spoiler: media.pFlags.spoiler
-      },
-      ttl_seconds: media.ttl_seconds
+      }
     }
   }
 
@@ -23,8 +22,7 @@ export function makeMessageMediaInput(media: MessageMedia): InputMedia | undefin
       pFlags: {
         spoiler: media.pFlags.spoiler
       },
-      video_cover: media.video_cover?._ === 'photo' ? getPhotoInput(media.video_cover) : undefined,
-      ttl_seconds: media.ttl_seconds
+      video_cover: media.video_cover?._ === 'photo' ? getPhotoInput(media.video_cover) : undefined
     }
   }
 

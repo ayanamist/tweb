@@ -128,8 +128,8 @@ describe('getBubbleHeightAtLeast', () => {
     expect(getBubbleHeightAtLeast(message({media: photo(720, 1280)}), true)).toBe(120);
   });
 
-  it('does not count a self-destructing photo, shown as a line of notice', () => {
-    expect(getBubbleHeightAtLeast(message({media: {...photo(720, 1280), ttl_seconds: 10}}))).toBe(0);
+  it('counts a photo normally regardless of ttl_seconds', () => {
+    expect(getBubbleHeightAtLeast(message({media: {...photo(720, 1280), ttl_seconds: 10}}))).toBe(240);
   });
 
   it('counts the text the blocks of a rich message show, whose own text is empty, and nothing they hide or show otherwise', () => {

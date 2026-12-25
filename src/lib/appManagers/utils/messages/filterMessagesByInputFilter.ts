@@ -137,7 +137,7 @@ export default function filterMessagesByInputFilter({
     } else if(message._ === 'message') {
       // * a rich message is found by the photo or video it stands for, as the server finds it
       const media = getMessageMediaOrRich(message);
-      if(media && neededContents[media._] && !(media as MessageMedia.messageMediaPhoto).ttl_seconds/*  && !message.fwd_from */) {
+      if(media && neededContents[media._]) {
         const doc = (media as MessageMedia.messageMediaDocument).document as MyDocument;
         if(doc &&
           (

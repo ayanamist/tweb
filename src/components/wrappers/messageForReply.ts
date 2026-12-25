@@ -81,7 +81,7 @@ export default async function wrapMessageForReply<T extends WrapMessageForReplyO
   const getMyId = () => options.managers ? options.managers.rootScope.getMyId() : rootScope.myId;
 
   const isRestricted = isMessageRestricted(message as any);
-  const isSelfDestructingMedia = !!((message as Message.message).media as MessageMedia.messageMediaPhoto)?.ttl_seconds;
+  const isSelfDestructingMedia = false;
 
   const someRichTextOptions: WrapRichTextOptions = {
     ...options,
