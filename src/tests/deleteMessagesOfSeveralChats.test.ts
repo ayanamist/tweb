@@ -76,6 +76,29 @@ function setup() {
 }
 
 describe('an updateDeleteMessages that names messages of several chats', () => {
+  test.each([1, 10])('keeps cached media with ttl_seconds %i through deletion', (ttl_seconds) => {
+    const {manager, call, histories, deletedIn} = setup();
+    const message = {
+      _: 'message',
+      id: 5, mid: 5, peerId: alicePeerId, pFlags: {}, date: 0, message: '',
+      media: {_: 'messageMediaPhoto', pFlags: {}, ttl_seconds}
+    } as Message.message;
+    manager.setMessageToStorage(manager.getHistoryMessagesStorage(alicePeerId), message);
+    manager.setMessageToStorage(manager.getHistoryMessagesStorage(alicePeerId), {
+      ...message, id: 6, mid: 6, media: {_: 'messageMediaPhoto', pFlags: {}, ttl_seconds: 0}
+    });
+    call(alicePeerId, 7);
+    histories.get(alicePeerId).unshift(5, 6);
+
+    (manager as any).onUpdateDeleteMessages({_: 'updateDeleteMessages', messages: [5, 6, 7], pts: 1, pts_count: 3});
+    expect(histories.get(alicePeerId)).toEqual([5]);
+    expect(deletedIn()).toEqual([[alicePeerId, [6, 7]]]);
+    expect(manager.getMessageByPeer(alicePeerId, 6)).toBeUndefined();
+    expect(manager.deleteMessageFromHistoryStorage(alicePeerId, 5)).toBe(false);
+    expect(manager.getHistoryMessagesStorage(alicePeerId).get(5)).toBe(message);
+    expect(manager.getMessageByPeer(alicePeerId, 5)).toBe(message);
+  });
+
   test('each chat loses its own messages', () => {
     const {manager, call, histories, deletedIn} = setup();
     call(alicePeerId, 5);

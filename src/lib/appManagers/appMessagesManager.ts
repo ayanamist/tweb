@@ -272,6 +272,12 @@ export type ForumTopic = MTForumTopic.forumTopic;
 export type SavedDialog = MTSavedDialog.savedDialog;
 
 export type MyMessage = Message.message | Message.messageService;
+
+function keepMediaMessage(message: MyMessage) {
+  const media = message?._ === 'message' && message.media;
+  return media && 'ttl_seconds' in media && media.ttl_seconds > 0 && !isTempId(message.mid);
+}
+
 export type ConversationPreview = {
   peerId: PeerId,
   dialog?: Dialog,
@@ -7171,6 +7177,7 @@ export class AppMessagesManager extends AppManager {
 
   public deleteMessageFromStorage(storage: MessagesStorage, mid: number) {
     const message = storage?.get(mid);
+    if(storage.type === 'history' && keepMediaMessage(message)) return false;
     if(
       storage?.type === 'history' &&
       isGlobalHistoryMessageId(mid) &&
@@ -7852,26 +7859,20 @@ export class AppMessagesManager extends AppManager {
         return;
       }
 
-      if(ss.type === 'history') {
-        ss.forEach((message, mid) => {
-          delete this.references[peerId + '_' + mid];
-        });
-      }
-
-      ss.forEach((message) => {
+      const history = ss.type === 'history';
+      const globalStorage = history && !this.appPeersManager.isChannel(peerId) && this.getGlobalHistoryMessagesStorage();
+      ss.forEach((message, mid) => {
+        if(history && keepMediaMessage(message)) return;
+        if(history) delete this.references[peerId + '_' + mid];
         this.handleReleasingMessage(message, ss);
+        if(globalStorage) {
+          // Server ids are mirrored globally and temporary ids only in the chat.
+          this.deleteMessageFromStorage(isGlobalHistoryMessageId(mid) ? globalStorage : ss, mid);
+        }
+        ss.delete(mid);
       });
 
-      if(ss.type === 'history' && !this.appPeersManager.isChannel(peerId)) {
-        // * each goes from where the tab reads it: a server id from the global storage, a temporary one from the chat's
-        const globalStorage = this.getGlobalHistoryMessagesStorage();
-        ss.forEach((message, mid) => {
-          this.deleteMessageFromStorage(isGlobalHistoryMessageId(mid) ? globalStorage : ss, mid);
-        });
-      }
-
-      ss.clear();
-      delete s[peerId];
+      if(!ss.size) delete s[peerId];
     });
 
     this.dialogsStorage.flushForumTopicsCache(peerId);
@@ -12853,6 +12854,7 @@ export class AppMessagesManager extends AppManager {
     const ephemeralIds: number[] = [];
     mids = mids.filter((mid) => {
       const message = this.getMessageByPeer(peerId, mid);
+      if(keepMediaMessage(message)) return false;
       if(!this.isDeliveredEphemeralMessage(message)) {
         return true;
       }

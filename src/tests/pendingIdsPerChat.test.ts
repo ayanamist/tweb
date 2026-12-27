@@ -110,7 +110,14 @@ describe('pending messages of two chats with the same temporary id', () => {
     const sent = served(userPeerId, 5);
     manager.setMessageToStorage(manager.getHistoryMessagesStorage(userPeerId), sent);
 
+    const retained = served(userPeerId, 6);
+    retained.media = {_: 'messageMediaDocument', pFlags: {}, ttl_seconds: 10};
+    manager.setMessageToStorage(manager.getHistoryMessagesStorage(userPeerId), retained);
+
     manager.flushStoragesByPeerId(userPeerId);
+
+    expect([...manager.getHistoryMessagesStorage(userPeerId).values()]).toEqual([retained]);
+    expect(manager.getMessageByPeer(userPeerId, retained.mid)).toBe(retained);
 
     expect(manager.getMessageByPeer(userPeerId, TEMP_ID)).toBeUndefined();
     expect(manager.getMessageByPeer(groupPeerId, TEMP_ID)).toMatchObject({peerId: groupPeerId});
