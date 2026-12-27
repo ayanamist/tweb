@@ -1,6 +1,7 @@
 import '@/tests/helpers/a11yLayer';
 import {IntersectionObserverMock} from '@/tests/mocks/intersectionObserver';
 import pressKey from '@/tests/helpers/pressKey';
+import {simulateClickEvent} from '@helpers/dom/clickEvent';
 
 let Base: typeof import('@components/mediaViewer/base')['default'];
 
@@ -52,22 +53,46 @@ test('an arrow elsewhere still pages the media', () => {
   viewer.removeGlobalListeners();
 });
 
-test.each(['ltr', 'rtl'])('a tall photo opens at the top and can zoom back out in %s', (dir) => {
+test.each(['ltr', 'rtl'])('the toolbar restores the initial width and top of a tall photo in %s', (dir) => {
   const {viewer} = createViewer();
   viewer.wholeDiv.dir = dir;
-  const rect = new DOMRect(450, 80, 100, 600);
-  viewer.fitPhotoWidth(rect, 800);
+  viewer.setListeners();
+  const rect = new DOMRect(475, 80, 50, 600);
+  viewer.fitPhotoWidth(rect, viewer.getPhotoReadingWidth(800, 9600, {width: 1000, height: 600}));
   const {x, y, scale} = viewer.transform;
   expect(scale).toBe(8);
   expect(rect.top * scale + y).toBe(80);
-  expect(rect.left * scale + x).toBe(100);
+  expect(rect.left * scale + x).toBe(300);
   expect(viewer.maxZoom).toBe(8);
   const {minY, maxY} = viewer.getZoomBoundaries();
   expect(minY).toBe(y);
   expect(rect.bottom * scale + maxY).toBe(rect.bottom);
-  viewer.resetZoom();
+  simulateClickEvent(viewer.buttons.zoomin);
   expect(viewer.transform).toEqual({x: 0, y: 0, scale: 1});
-  viewer.fitPhotoWidth(rect, 100);
+  simulateClickEvent(viewer.buttons.zoomin);
+  expect(viewer.transform).toEqual({x, y, scale});
+  simulateClickEvent(viewer.buttons.zoomin);
+  viewer.fitPhotoWidth(rect, 50);
   expect(viewer.isZooming).toBe(false);
+  viewer.removeGlobalListeners();
+});
+
+test.each([
+  // Source width, height, available width, height, whole-image width, displayed width
+  [1080, 1920, 1366, 578, 325, 325],
+  [1080, 2400, 1920, 890, 400, 400],
+  [1080, 2430, 1920, 890, 395, 395],
+  [1080, 2431, 1920, 890, 395, 445],
+  [1080, 6000, 1366, 578, 104, 400],
+  [1080, 6000, 1920, 1010, 181, 505],
+  [1080, 6000, 2560, 1250, 225, 600],
+  [1080, 3000, 3840, 1970, 709, 709],
+  [1080, 6000, 360, 800, 144, 360],
+  [320, 3200, 1920, 890, 89, 320]
+])('opens %i × %i in %i × %i from %i to %i px', (w, h, width, height, fitted, expected) => {
+  const {viewer} = createViewer();
+  const target = viewer.getPhotoReadingWidth(w, h, {width, height});
+  viewer.fitPhotoWidth(new DOMRect(0, 80, fitted, height), target);
+  expect(viewer.transform.scale * fitted).toBeCloseTo(expected);
   viewer.removeGlobalListeners();
 });

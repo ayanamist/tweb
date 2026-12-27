@@ -107,6 +107,10 @@ const ZOOM_STEP = 0.5;
 const ZOOM_INITIAL_VALUE = 1;
 const ZOOM_MIN_VALUE = 0.5;
 const ZOOM_MAX_VALUE = 4;
+// Keep ordinary portraits and single-screen phone screenshots in the whole-image view.
+const TALL_PHOTO_HEIGHT_RATIO = 2.25;
+const MIN_READING_WIDTH = 400;
+const MAX_READING_WIDTH = 600;
 
 const OPEN_TRANSITION_TIME = 200;
 const MOVE_TRANSITION_TIME = 350;
@@ -520,6 +524,7 @@ export default class AppMediaViewerBase<
 
     attachClickEvent(this.buttons.zoomin, () => {
       if(this.isZooming) this.resetZoom();
+      else if(this.photoFitScale > 1 && !this.rotation) this.restorePhotoFit();
       else {
         this.addZoomStep(true);
       }
@@ -819,6 +824,12 @@ export default class AppMediaViewerBase<
     this.addZoom(ZOOM_STEP * (add ? 1 : -1));
   }
 
+  private getPhotoReadingWidth(width: number, height: number, box: MediaSize) {
+    // Check the source ratio before fitting rounds the width down to whole pixels.
+    if(!width || !height || height <= width * TALL_PHOTO_HEIGHT_RATIO) return 0;
+    return Math.min(width, box.width, clamp(box.height / 2, MIN_READING_WIDTH, MAX_READING_WIDTH));
+  }
+
   private fitPhotoWidth(rect: DOMRect, width: number) {
     if(!rect.width || width <= rect.width || this.isZooming || this.rotation) return;
 
@@ -830,6 +841,11 @@ export default class AppMediaViewerBase<
       this.zoomElements.rangeSelector.setMinMax(ZOOM_MIN_VALUE, scale);
     }
 
+    this.restorePhotoFit();
+  }
+
+  private restorePhotoFit() {
+    const {initialContentRect: rect, photoFitScale: scale} = this;
     this.setTransform({
       x: (rect.left + rect.width / 2) * (1 - scale),
       y: rect.top * (1 - scale),
@@ -3001,9 +3017,20 @@ export default class AppMediaViewerBase<
 
       setMoverPromise = thumbPromise.then(set);
     } else {
-      const sourceWidth = isDocument ? (documentSize?.width ?? media.w) :
-        media.sizes.reduce((width, size) => 'w' in size ? Math.max(width, size.w) : width, 0);
-      const photoWidth = Math.min(sourceWidth, mediaBoxSize.width);
+      let sourceWidth = 0;
+      let sourceHeight = 0;
+      if(isDocument) {
+        sourceWidth = documentSize?.width ?? media.w;
+        sourceHeight = documentSize?.height ?? media.h;
+      } else {
+        for(const size of media.sizes) {
+          if('w' in size && size.w > sourceWidth) {
+            sourceWidth = size.w;
+            sourceHeight = size.h;
+          }
+        }
+      }
+      const photoWidth = this.getPhotoReadingWidth(sourceWidth, sourceHeight, mediaBoxSize);
       const set = () => this.setMoverToTarget(target, false, fromRight, photoWidth).then(({onAnimationEnd}) => {
       // return; // set and don't move
       // if(wasActive) return;
