@@ -8,6 +8,8 @@ Deployable artifacts: `tmp/selfhost-20261225-ttl/` and `tmp/tweb-selfhost-202612
 
 ## Tailscale deployment
 
+Deployment update (2026-12-27, `4fd5200c4`). Both hosts now use `current -> releases/20261227-4fd5200c4`. Keep the link **relative** to `/srv/tgk`. An absolute link to the same release returned HTTP 500 through Serve, while a relative link restored access. Check with `readlink /srv/tgk/current` on each host and compare `curl -fsS https://tgk.taild3fd1.ts.net/ | sha256sum` with `sha256sum dist/index.html`. Both archives passed SHA-256 verification. The shared HTTPS homepage, entry JS/CSS and menu and video chunks matched dist. No signed-in browser check.
+
 Deployed on 2026-12-25 to SSH hosts `qcloud-gz` and `aliyun-sz`, both running Tailscale 1.106.6. Both received the archive above and passed its SHA-256 verification. Each serves `/srv/tgk/current`, a symlink to `/srv/tgk/releases/20261225-ttl`, with:
 
 ```sh
