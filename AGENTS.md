@@ -10,6 +10,7 @@ Work on `my`. Keep `master` a fast-forward-only upstream mirror. Before syncing,
 read [docs/fork-sync.md](docs/fork-sync.md) and use `bash scripts/sync-upstream.sh`
 after fetching the verified upstream. In the maintainer checkout `upstream` is TelegramOrg and `fork` is
 public. Never publish private work there. Keep release bundles out of `public/`.
+Use `pnpm build` for releases. Leave Docker builds out of scope.
 Serve the retained public files with `dist/` overlaid. Preserve local pnpm,
 media TTL and sponsored-message changes when resolving conflicts.
 

@@ -407,7 +407,7 @@ export class AppSidebarLeft extends SidebarSlider {
         fetch('version', {cache: 'no-cache'})
         .then((res) => (res.status === 200 && res.ok && res.text()) || Promise.reject())
         .then((text) => {
-          if(text !== App.versionFull) {
+          if(text !== (import.meta.env.VITE_DEPLOYMENT_VERSION ?? App.versionFull)) {
             this.hasUpdate = true;
             clearInterval(checkUpdateInterval);
 

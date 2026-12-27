@@ -14,6 +14,9 @@ Use the Node and pnpm versions in [package.json](../package.json). Register
 [these values](../src/config/app.ts) in the client bundle. Keep the site private.
 
 Run from the repository root on `my`. Use `pnpm build` for self-hosting.
+Commit changes before building. The client checks `version` every 30 minutes
+and offers to reload when the upstream version or Git commit changes.
+
 The upstream `build.js` release workflow can change version data and write
 bundles into `public/`.
 
@@ -73,6 +76,7 @@ for host in aliyun-sz qcloud-gz; do
 done
 sha256sum dist/index.html
 curl -fsS https://tgk.taild3fd1.ts.net/ | cmp - dist/index.html
+curl -fsS https://tgk.taild3fd1.ts.net/version | cmp - dist/version
 ```
 
 The shared URL may reach either backend. Compare the entry JS and CSS named

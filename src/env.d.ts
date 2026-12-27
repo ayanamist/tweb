@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_API_HASH: string;
   readonly VITE_VERSION: string;
   readonly VITE_VERSION_FULL: string;
+  readonly VITE_DEPLOYMENT_VERSION?: string;
   readonly VITE_BUILD: string;
   readonly VITE_MTPROTO_WORKER: string;
   readonly VITE_MTPROTO_SW: string;

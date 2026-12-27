@@ -8,6 +8,7 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 import autoprefixer from 'autoprefixer';
 import {resolve} from 'path';
 import {existsSync, copyFileSync, readFileSync, realpathSync} from 'fs';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'crypto';
 import {Plugin, ServerOptions} from 'vite';
 import {vitestWorkers} from './scripts/testQueue';
@@ -257,8 +258,28 @@ function __waitForPreloadedCss(link, dep) {
   };
 }
 
+// Keep the fork revision local to update checks. App.versionFull also identifies
+// the upstream client in account state and exported logs.
+function deploymentVersion(): Plugin {
+  let version: string;
+  return {
+    name: 'deployment-version',
+    apply: 'build',
+    configResolved(config) {
+      if(!existsSync(path.join(rootDir, '.git'))) return;
+      const revision = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {cwd: rootDir, encoding: 'utf8'}).trim();
+      version = `${config.env.VITE_VERSION_FULL}-${revision}`;
+      config.env.VITE_DEPLOYMENT_VERSION = version;
+    },
+    generateBundle() {
+      if(version) this.emitFile({type: 'asset', fileName: 'version', source: version});
+    }
+  };
+}
+
 export default defineConfig({
   plugins: [
+    deploymentVersion(),
     // devtools({
     //   /* features options - all disabled by default */
     //   autoname: true // e.g. enable autoname
