@@ -6,6 +6,8 @@ import '@helpers/peerIdPolyfill';
 import type {MyDocument} from '@appManagers/appDocsManager';
 import type {Message} from '@layer';
 
+vi.mock('@environment/touchSupport', () => ({default: false}));
+
 let ChatBubbles: typeof import('@components/chat/bubbles').default;
 let wrapVideo: typeof import('@components/wrappers/video').default;
 let clickEventName: string;
@@ -98,6 +100,18 @@ describe('a non-autoplay video without a thumbnail', () => {
 
     expect(click(attachment)).toBe(true);
     expect(openMedia).toHaveBeenCalledWith(expect.objectContaining({message, target: attachment}));
+  });
+
+  test.each(['ltr', 'rtl'])('offers Download only on the video in %s', async(dir) => {
+    document.documentElement.dir = dir;
+    const {default: ChatContextMenu} = await import('@components/chat/contextMenu');
+    const {attachment, bubble, message} = await makePreview();
+    const play = attachment.querySelector<HTMLButtonElement>('.video-play');
+    expect(play).not.toBeNull();
+    expect(ChatContextMenu.canDownload(message, attachment)).toBe(true);
+    expect(ChatContextMenu.canDownload(message, play)).toBe(true);
+    expect(ChatContextMenu.canDownload(message, bubble)).toBe(false);
+    expect(ChatContextMenu.canDownload(message, attachment, true)).toBe(false);
   });
 
   test('opens from a click targeted at the native play button', async() => {

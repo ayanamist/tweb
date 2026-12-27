@@ -2075,7 +2075,8 @@ export default class ChatContextMenu {
         findUpClassName(withTarget, 'audio') ||
         findUpClassName(withTarget, 'media-sticker-wrapper') ||
         findUpClassName(withTarget, 'media-photo') ||
-        findUpClassName(withTarget, 'media-video'));
+        findUpClassName(withTarget, 'media-video') ||
+        findUpClassName(withTarget, 'video-no-thumbnail'));
     }
 
     if(container && (message as Message.message).restriction_reason && isSensitive((message as Message.message).restriction_reason)) {
