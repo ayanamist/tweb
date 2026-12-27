@@ -18,7 +18,11 @@ Read the relevant sections of [the agent reference](docs/agent-reference.md)
 before working on sandboxes, memory, hotReloadGuard, media devices, calls,
 object URLs, highlighting, animations, settings search, layer imports or tests.
 For every UI change follow its accessibility and RTL sections. For user-facing
-changes also read its changelog rules. Never import top-level app singletons
+changes also read its changelog rules. For private changes on `my`, leave
+`CHANGELOG.md` and `CHANGELOG_ru.md` untouched unless explicitly requested.
+Keep upstream changelog updates when syncing.
+
+Never import top-level app singletons
 from lower-level code. Read them through hotReloadGuard at call time.
 Keep this entry file under 32,768 bytes. Move long topic notes into docs/.
 

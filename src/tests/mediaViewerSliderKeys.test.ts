@@ -51,3 +51,23 @@ test('an arrow elsewhere still pages the media', () => {
   expect(right.defaultPrevented).toBe(true);
   viewer.removeGlobalListeners();
 });
+
+test.each(['ltr', 'rtl'])('a tall photo opens at the top and can zoom back out in %s', (dir) => {
+  const {viewer} = createViewer();
+  viewer.wholeDiv.dir = dir;
+  const rect = new DOMRect(450, 80, 100, 600);
+  viewer.fitPhotoWidth(rect, 800);
+  const {x, y, scale} = viewer.transform;
+  expect(scale).toBe(8);
+  expect(rect.top * scale + y).toBe(80);
+  expect(rect.left * scale + x).toBe(100);
+  expect(viewer.maxZoom).toBe(8);
+  const {minY, maxY} = viewer.getZoomBoundaries();
+  expect(minY).toBe(y);
+  expect(rect.bottom * scale + maxY).toBe(rect.bottom);
+  viewer.resetZoom();
+  expect(viewer.transform).toEqual({x: 0, y: 0, scale: 1});
+  viewer.fitPhotoWidth(rect, 100);
+  expect(viewer.isZooming).toBe(false);
+  viewer.removeGlobalListeners();
+});

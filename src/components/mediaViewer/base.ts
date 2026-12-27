@@ -287,6 +287,12 @@ export default class AppMediaViewerBase<
   // Accumulated rotation in degrees (multiples of 90, counterclockwise = negative).
   // Lives on moversContainer alongside the zoom/pan transform; reset per media.
   protected rotation: number = 0;
+  private photoFitScale = 1;
+
+  private get maxZoom() {
+    return Math.max(ZOOM_MAX_VALUE, this.photoFitScale);
+  }
+
   protected isZooming: boolean;
   protected isGesturingNow: boolean;
   protected isZoomingNow: boolean;
@@ -668,7 +674,7 @@ export default class AppMediaViewerBase<
 
     if(this.transform.scale > ZOOM_INITIAL_VALUE) {
       // Get current content boundaries
-      const s1 = Math.min(this.transform.scale, ZOOM_MAX_VALUE);
+      const s1 = Math.min(this.transform.scale, this.maxZoom);
       const scaleFactor = s1 / this.transform.scale;
 
       // Calculate new position based on the last zoom center to keep the zoom center
@@ -717,7 +723,7 @@ export default class AppMediaViewerBase<
 
     this.isZoomingNow = true;
 
-    const zoomMaxBounceValue = ZOOM_MAX_VALUE * 3;
+    const zoomMaxBounceValue = this.maxZoom * 3;
     const scale = zoomAdd !== undefined ? clamp(this.lastTransform.scale + zoomAdd, ZOOM_MIN_VALUE, zoomMaxBounceValue) : (zoom ?? clamp(this.lastTransform.scale * zoomFactor, ZOOM_MIN_VALUE, zoomMaxBounceValue));
     const scaleFactor = scale / this.lastTransform.scale;
     const offsetX = Math.abs(Math.min(this.lastTransform.x, 0));
@@ -813,6 +819,24 @@ export default class AppMediaViewerBase<
     this.addZoom(ZOOM_STEP * (add ? 1 : -1));
   }
 
+  private fitPhotoWidth(rect: DOMRect, width: number) {
+    if(!rect.width || width <= rect.width || this.isZooming || this.rotation) return;
+
+    // Keep the whole photo as the zoom-out position. Long screenshots can exceed 4x.
+    const scale = width / rect.width;
+    this.initialContentRect = rect;
+    this.photoFitScale = scale;
+    if(scale > ZOOM_MAX_VALUE) {
+      this.zoomElements.rangeSelector.setMinMax(ZOOM_MIN_VALUE, scale);
+    }
+
+    this.setTransform({
+      x: (rect.left + rect.width / 2) * (1 - scale),
+      y: rect.top * (1 - scale),
+      scale
+    });
+  }
+
   protected resetZoom() {
     this.setTransform({
       x: 0,
@@ -880,6 +904,11 @@ export default class AppMediaViewerBase<
     const minX = Math.max(-rect.left * scale, centerX);
     const maxX = windowSize.width - rect.right * scale;
 
+    // Keep both ends reachable below the header and above the zoom controls.
+    if(this.photoFitScale > 1 && !this.rotation && scale >= this.photoFitScale) {
+      return {minX, maxX, minY: rect.top * (1 - scale) + offsetTop, maxY: rect.bottom * (1 - scale)};
+    }
+
     const minY = Math.max(-rect.top * scale + offsetTop, centerY);
     const maxY = windowSize.height - rect.bottom * scale;
 
@@ -898,7 +927,7 @@ export default class AppMediaViewerBase<
     this.applyMoversTransform(value);
 
     this.zoomElements.btnOut.classList.toggle('inactive', value <= ZOOM_MIN_VALUE);
-    this.zoomElements.btnIn.classList.toggle('inactive', value >= ZOOM_MAX_VALUE);
+    this.zoomElements.btnIn.classList.toggle('inactive', value >= this.maxZoom);
 
     this.toggleZoom(value !== ZOOM_INITIAL_VALUE);
   };
@@ -1280,7 +1309,7 @@ export default class AppMediaViewerBase<
     }
   };
 
-  protected async setMoverToTarget(target: HTMLElement, closing = false, fromRight = 0) {
+  protected async setMoverToTarget(target: HTMLElement, closing = false, fromRight = 0, photoWidth = 0) {
     this.dispatchEvent('setMoverBefore');
 
     // Keep geometry reads ahead of source-overlay style writes. Hiding the floating
@@ -1859,7 +1888,11 @@ export default class AppMediaViewerBase<
       // .center-transform не анимировался; затем чистим инлайн — будущие
       // изменения (PiP opacity, close transform) пойдут через .active-правило.
       mover.classList.add('center');
-      applyWithoutTransition([mover], () => this.applyCenterStyles(mover)); // reflow — commits center transform without anim
+      const fitWidth = photoWidth > containerRect.width && mover === this.content.mover && this.tempId !== -1;
+      applyWithoutTransition(fitWidth ? [mover, this.moversContainer] : [mover], () => {
+        this.applyCenterStyles(mover);
+        if(fitWidth) this.fitPhotoWidth(containerRect, photoWidth);
+      });
 
       // это уже нужно для будущих анимаций
       mover.classList.add('active');
@@ -2420,13 +2453,19 @@ export default class AppMediaViewerBase<
       this.log.warn('failed to load media quality options', error);
     });
 
+    if(this.maxZoom !== ZOOM_MAX_VALUE) {
+      this.zoomElements.rangeSelector.setMinMax(ZOOM_MIN_VALUE, ZOOM_MAX_VALUE);
+    }
+    this.photoFitScale = 1;
+
     // Rotation is per-media. Clear any leftover turn from the previous image and snap
     // moversContainer back to identity instantly (no-transition) — so neither the
     // outgoing nav slide nor the incoming open animates a stray spin.
-    if(this.rotation) {
+    if(this.rotation || this.isZooming) {
       this.rotation = 0;
       this.moversContainer.classList.add('no-transition');
-      this.applyMoversTransform();
+      if(this.isZooming) this.resetZoom();
+      else this.applyMoversTransform();
       void this.moversContainer.offsetLeft; // reflow to commit before the slide/open
       this.moversContainer.classList.remove('no-transition');
     }
@@ -2962,7 +3001,10 @@ export default class AppMediaViewerBase<
 
       setMoverPromise = thumbPromise.then(set);
     } else {
-      const set = () => this.setMoverToTarget(target, false, fromRight).then(({onAnimationEnd}) => {
+      const sourceWidth = isDocument ? (documentSize?.width ?? media.w) :
+        media.sizes.reduce((width, size) => 'w' in size ? Math.max(width, size.w) : width, 0);
+      const photoWidth = Math.min(sourceWidth, mediaBoxSize.width);
+      const set = () => this.setMoverToTarget(target, false, fromRight, photoWidth).then(({onAnimationEnd}) => {
       // return; // set and don't move
       // if(wasActive) return;
         // return;
