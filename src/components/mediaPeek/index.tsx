@@ -104,7 +104,8 @@ type EntryOrigin = {
 const GROUP: AnimationItemGroup = 'MEDIA-PEEK';
 // * the same for everything: a press held this long turns into a peek. Let go before the peek has
 // * shown, and it is a click after all
-const HOLD_DELAY = 125;
+// * allow for the delayed mouseup of a trackpad tap-to-click
+const HOLD_DELAY = 250;
 // * the opening, the closing and a switch: the transitions in the stylesheet
 const TRANSITION_DURATION = 200;
 // * the room a photo or video leaves around itself
