@@ -205,7 +205,6 @@ import wrapPeerColorPattern from '@components/wrappers/peerColorPattern';
 import showTooltip from '@components/tooltip';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import clearfix from '@helpers/dom/clearfix';
-import {usePeer} from '@stores/peers';
 import {setAppSettings} from '@stores/appSettings';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import findAndSplice from '@helpers/array/findAndSplice';
@@ -289,6 +288,7 @@ import {isWidgetHorizontalDragTarget} from '@lib/widgetSandbox/gestures';
 import {keepWidgetHeights} from '@lib/widgetSandbox/heights';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import isContentProtected from '@lib/widgetSandbox/protection';
+import canForwardMessage from '@appManagers/utils/messages/canForwardMessage';
 import isAnchoredEphemeralMessage from '@appManagers/utils/messages/isAnchoredEphemeralMessage';
 import canReplyToMessage from '@appManagers/utils/messages/canReplyToMessage';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
@@ -13387,29 +13387,7 @@ export default class ChatBubbles {
   }
 
   public canForward(message: Message.message | Message.messageService) {
-    // layer 229 made ephemeral messages forwardable (`messages.forwardMessages.from_ephemeral`).
-    // An anchored one still is not: what it shows belongs to a message it only stands in front of.
-    if(
-      message?._ !== 'message' ||
-      message.pFlags.noforwards ||
-      isAnchoredEphemeralMessage(message)
-    ) {
-      return false;
-    }
-
-    if(message.peerId.isUser()) {
-      const userFull = this.chat.fullPeer() as UserFull;
-      if(userFull?.pFlags?.noforwards_my_enabled || userFull?.pFlags?.noforwards_peer_enabled) {
-        return false;
-      }
-      return true;
-    }
-
-    if((usePeer(message.peerId) as MTChat.channel).pFlags.noforwards) {
-      return false;
-    }
-
-    return true;
+    return canForwardMessage(message);
   }
 
   private appendReactionsElementToBubble(

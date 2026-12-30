@@ -75,6 +75,7 @@ function makeManager(options: {premium: boolean, rich: boolean, widget?: boolean
       generateMessageId: vi.fn((id: number) => id)
     },
     appPeersManager: {
+      noForwards: () => false,
       peerId: selfPeerId,
       getInputPeerById: vi.fn(() => inputPeer),
       getPeerMigratedTo: vi.fn(),

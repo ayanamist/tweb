@@ -20,7 +20,7 @@ git fetch --no-tags upstream refs/heads/master &&
   bash scripts/sync-upstream.sh FETCH_HEAD
 ```
 
-Stop if the ancestry check fails. If already merged there is nothing to commit. Otherwise the script leaves a pending merge. Review `git status`, `git diff --cached --stat` and `git diff --name-only --diff-filter=U`. Resolve source conflicts individually. Preserve the pnpm pin, [media behavior](message-media-ttl.md), [ad handling](sponsored-bubbles.md), Docker overlay and fork rules. Compare upstream AGENTS.md edits with [moved sections](agent-reference.md) and carry them into the corresponding topic. Keep the entry under 32,768 bytes. Review any workflow changes before publication. To abandon a pending merge use `git merge --abort`.
+Stop if the ancestry check fails. If already merged there is nothing to commit. Otherwise the script leaves a pending merge. Review `git status`, `git diff --cached --stat` and `git diff --name-only --diff-filter=U`. Resolve source conflicts individually. Preserve the pnpm pin, [media behavior](message-media-ttl.md), [copying and forwarding](#message-copying-and-forwarding), [ad handling](sponsored-bubbles.md), Docker overlay and fork rules. Compare upstream AGENTS.md edits with [moved sections](agent-reference.md) and carry them into the corresponding topic. Keep the entry under 32,768 bytes. Review any workflow changes before publication. To abandon a pending merge use `git merge --abort`.
 
 ```bash
 git diff --cached --check
@@ -42,3 +42,13 @@ Upstream Build commit `2e4bbb52b` mixes bundles with version and changelog chang
 Use `pnpm build`. Vite disables copyPublicDir. Serve public with dist overlaid last, as in [the production Dockerfile](../.docker/Dockerfile_production). Upstream build.js writes back into public and can perform release operations. See [self-hosting](self-hosting.md).
 
 [Sync upstream](../.github/workflows/sync-upstream.yml) runs on my at 20:00 UTC (04:00 Singapore the next day) or via manual dispatch. The read-only job checks ancestry and builds the merged tree. A separate write job repeats the merge from the original checkout, compares tree IDs and pushes both refs atomically without force. No update means no build or push. On workflow or sync-script changes, conflict, build failure, changed upstream tip or rejected push, inspect the Actions log and retry locally. The workflow does not deploy. A mirror already behind when my is up to date needs a separate fast-forward. Check inherited workflows and repository permissions before enabling Actions.
+
+## Message copying and forwarding
+
+On `my`, preserve `noforwards` as the signal to [send a copy](../src/lib/appManagers/utils/messages/sendProtectedCopy.ts) of protected text, photos and documents. Keep caption formatting and exclude copied IDs from native forwarding. Telegram may reject reused media references or native forwards of other protected media.
+
+The flag alone must never block copying or saving media. Chat bubbles and the worker share [forwarding rules](../src/lib/appManagers/utils/messages/canForwardMessage.ts) that exclude service messages and anchored placeholders.
+
+```bash
+pnpm test --run src/tests/{protectedMessageForwarding,richMessageForwarding,forwardEphemeralSplit}.test.ts
+```

@@ -45,6 +45,8 @@ import getReadMaxIdIfUnread from '@appManagers/utils/messages/getReadMaxIdIfUnre
 import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
+import sendProtectedCopy from '@appManagers/utils/messages/sendProtectedCopy';
+import canForwardMessage from '@appManagers/utils/messages/canForwardMessage';
 import isAnchoredEphemeralMessage from '@appManagers/utils/messages/isAnchoredEphemeralMessage';
 import isLocalMessage from '@appManagers/utils/messages/isLocalMessage';
 import canReplyToMessage from '@appManagers/utils/messages/canReplyToMessage';
@@ -5015,7 +5017,7 @@ export class AppMessagesManager extends AppManager {
           random_id: message.random_id,
           reply_to: options.replyTo,
           message: message.message,
-          entities: undefined,
+          entities: options.caption?.entities && this.getInputEntities(options.caption.entities),
           clear_draft: options.clearDraft,
           schedule_date: options.scheduleDate,
           schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
@@ -6525,9 +6527,17 @@ export class AppMessagesManager extends AppManager {
     peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
     mids = mids.slice().sort((a, b) => a - b);
 
+    const protectedChat = this.appPeersManager.noForwards(fromPeerId);
     for(let i = 0, length = mids.length; i < length; ++i) {
       const mid = mids[i];
       const originalMessage = this.getMessageByPeer(fromPeerId, mid) as Message.message;
+      if(protectedChat || originalMessage.pFlags.noforwards) {
+        if(!await sendProtectedCopy(this, originalMessage, {...options, peerId})) continue;
+        mids.splice(i--, 1);
+        --length;
+        continue;
+      }
+
       if(originalMessage.pFlags.is_outgoing && !originalMessage.rich_message) { // this can happen when forwarding a changelog
         this.sendText({
           peerId,
@@ -16014,14 +16024,7 @@ export class AppMessagesManager extends AppManager {
   }
 
   public canForward(message: Message.message | Message.messageService) {
-    // layer 229 made ephemeral messages forwardable — by their ephemeral id, with
-    // `from_ephemeral`. The chat's and the message's own no-forwards still apply, exactly as
-    // they do in desktop's `allowsForward`. An anchored one is never forwardable: what it shows
-    // belongs to the message it stands in front of.
-    return message?._ === 'message' &&
-      !isAnchoredEphemeralMessage(message) &&
-      !(message as Message.message).pFlags.noforwards &&
-      !this.appPeersManager.noForwards(message.peerId);
+    return canForwardMessage(message);
   }
 
   private pushBatchUpdate<E extends keyof BatchUpdates, C extends BatchUpdates[E]>(

@@ -1796,7 +1796,7 @@ export default class ChatContextMenu {
       onClick: undefined,
       verify: async() => {
         const {message, managers} = this;
-        if(message?._ !== 'message' || message.pFlags.welcome_template) {
+        if(!this.contentNoForwards || message?._ !== 'message' || message.pFlags.welcome_template) {
           return false;
         }
 
@@ -2659,9 +2659,7 @@ export default class ChatContextMenu {
   };
 
   /**
-   * Whether the message's content may not be copied or saved: the chat's protection and the
-   * message's own noforwards, as desktop's `hasCopyRestriction` — which is what `canForward`
-   * already checks, ephemeral messages included (layer 229 made them forwardable). Two kinds
+   * Copy and save follow the local forwarding policy. Two kinds
    * differ: a welcome template is the admins' own whatever the chat protects, and an anchored
    * message is never forwardable (what it shows is not its own) while its content is protected
    * like any other.

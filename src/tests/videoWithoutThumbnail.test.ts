@@ -111,7 +111,8 @@ describe('a non-autoplay video without a thumbnail', () => {
     expect(ChatContextMenu.canDownload(message, attachment)).toBe(true);
     expect(ChatContextMenu.canDownload(message, play)).toBe(true);
     expect(ChatContextMenu.canDownload(message, bubble)).toBe(false);
-    expect(ChatContextMenu.canDownload(message, attachment, true)).toBe(false);
+    expect(ChatContextMenu.canDownload(message, attachment, true)).toBe(true);
+    expect(ChatContextMenu.canDownload(message, bubble, true)).toBe(false);
   });
 
   test('opens from a click targeted at the native play button', async() => {

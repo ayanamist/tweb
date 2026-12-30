@@ -1,20 +1,10 @@
-import {Document, Message, MessageMedia} from '@layer';
-
-export function canSaveMessageMediaWithNoForwards(message: Message.message) {
-  const document = (message.media as MessageMedia.messageMediaDocument)?.document;
-  if(!document) {
-    return false;
-  }
-
-  return !(['video', 'gif', 'round', 'sticker'] as Document.document['type'][]).includes((document as Document.document).type);
-}
+import {Message, MessageMedia} from '@layer';
 
 export default function canSaveMessageMedia(
   message: Message.message | Message.messageService,
-  noForwards?: boolean
+  _noForwards?: boolean
 ) {
   return message &&
     !message.pFlags.is_outgoing &&
-    !((message as Message.message).media as MessageMedia.messageMediaInvoice)?.extended_media &&
-    (!((message as Message.message).pFlags.noforwards || noForwards) || canSaveMessageMediaWithNoForwards(message as Message.message));
+    !((message as Message.message).media as MessageMedia.messageMediaInvoice)?.extended_media;
 }
